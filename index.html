@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Generator with Strength Checker</title>
+    
+    <!-- PyScript CDN -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    
+    <style>
+        /* ===== GLOBAL STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        /* ===== HEADER ===== */
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        /* ===== SECTIONS ===== */
+        .section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        /* ===== SLIDER ===== */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.2);
+        }
+
+        .length-value {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            min-width: 45px;
+            text-align: center;
+        }
+
+        /* ===== CHECKBOXES ===== */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-item label {
+            margin: 0;
+            font-weight: 400;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ===== PASSWORD DISPLAY ===== */
+        .password-display {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #password-field {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            background: #f9f9f9;
+            transition: border-color 0.3s ease;
+        }
+
+        #password-field:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* ===== BUTTONS ===== */
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #generate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        #generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        #generate-btn:active {
+            transform: translateY(0);
+        }
+
+        #copy-btn {
+            background: #48bb78;
+            color: white;
+            white-space: nowrap;
+        }
+
+        #copy-btn:hover {
+            background: #38a169;
+        }
+
+        #copy-btn.copied {
+            background: #2f855a;
+        }
+
+        /* ===== STRENGTH INDICATOR ===== */
+        .strength-indicator {
+            margin-bottom: 25px;
+        }
+
+        .strength-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .strength-text {
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .strength-bar-container {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: all 0.5s ease;
+        }
+
+        .strength-bar.weak {
+            width: 33%;
+            background: #f56565;
+        }
+
+        .strength-bar.medium {
+            width: 66%;
+            background: #ecc94b;
+        }
+
+        .strength-bar.strong {
+            width: 100%;
+            background: #48bb78;
+        }
+
+        /* ===== PASSWORD HISTORY ===== */
+        .history-section {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .history-section h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        #history-list {
+            list-style: none;
+        }
+
+        #history-list li {
+            padding: 12px;
+            background: #f7fafc;
+            border-left: 4px solid #667eea;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+            word-break: break-all;
+        }
+
+        #history-list li:hover {
+            background: #edf2f7;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        /* ===== ERROR MESSAGE ===== */
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .checkbox-group {
+                grid-template-columns: 1fr;
+            }
+
+            .password-display {
+                flex-direction: column;
+            }
+
+            #copy-btn {
+                width: 100%;
+            }
+        }
+        .blink-btn {
+  display: inline-block;
+  padding: 12px 22px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  animation: blink-btn 1.2s infinite;
+  transition: transform 0.2s ease;
+}
+
+.blink-btn:hover {
+  transform: scale(1.05);
+}
+
+@keyframes blink-btn {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 0 rgba(37, 99, 235, 0.6);
+  }
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 16px rgba(37, 99, 235, 0.9);
+  }
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 rgba(37, 99, 235, 0.6);
+  }
+body {
+  padding-bottom: 45px; /* prevents content hiding behind strip */
+}
+
+
+        
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Password Generator</h1>
+        <p class="subtitle">Create secure passwords with strength analysis</p>
+
+        <!-- Error Message -->
+        <div id="error-message" class="error-message"></div>
+
+        <!-- Password Length Slider -->
+        <div class="section">
+            <label for="length-slider">Password Length</label>
+            <div class="slider-container">
+                <input type="range" id="length-slider" min="6" max="32" value="16">
+                <span class="length-value" id="length-value">16</span>
+            </div>
+        </div>
+
+        <!-- Character Type Checkboxes -->
+        <div class="section">
+            <label>Include Characters</label>
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="uppercase" checked>
+                    <label for="uppercase">Uppercase (A-Z)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="lowercase" checked>
+                    <label for="lowercase">Lowercase (a-z)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="numbers" checked>
+                    <label for="numbers">Numbers (0-9)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="special" checked>
+                    <label for="special">Special (!@#$%^&*)</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Button -->
+        <button id="generate-btn">Generate Password</button>
+
+        <!-- Password Display -->
+        <div class="section">
+            <label>Generated Password</label>
+            <div class="password-display">
+                <input type="text" id="password-field" readonly placeholder="Click generate to create password">
+                <button id="copy-btn">Copy</button>
+            </div>
+        </div>
+
+        <!-- Strength Indicator -->
+        <div class="strength-indicator">
+            <div class="strength-label">
+                <span>Strength:</span>
+                <span class="strength-text" id="strength-text">-</span>
+            </div>
+            <div class="strength-bar-container">
+                <div class="strength-bar" id="strength-bar"></div>
+            </div>
+        </div>
+
+        <!-- Password History -->
+        <div class="history-section">
+            <h2>📋 Recent Passwords (Last 5)</h2>
+            <ul id="history-list">
+                <li class="empty-history">No passwords generated yet</li>
+            </ul>
+            <a href="https://starcv.netlify.app" target="_blank" class="blink-btn">
+  Visit Portfolio
+</a>
+<div class="copyright-strip">
+  ©  All Rights Reserved By Kashif Siddiqui 2026
+</div>
+
+        </div>
+    </div>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script type="text/javascript">
+        // Update length value display in real-time
+        const lengthSlider = document.getElementById('length-slider');
+        const lengthValue = document.getElementById('length-value');
+        
+        lengthSlider.addEventListener('input', (e) => {
+            lengthValue.textContent = e.target.value;
+        });
+
+        // Copy to clipboard functionality
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            const passwordField = document.getElementById('password-field');
+            const copyBtn = document.getElementById('copy-btn');
+            
+            if (passwordField.value) {
+                // Copy password to clipboard
+                passwordField.select();
+                document.execCommand('copy');
+                
+                // Visual feedback
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ Copied!';
+                copyBtn.classList.add('copied');
+                
+                // Reset button after 2 seconds
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            }
+        });
+
+        // Function to show error messages
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            
+            // Hide error after 3 seconds
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 3000);
+        }
+
+        // Function to update UI with password and strength (called from Python)
+        function updateUI(password, strength) {
+            // Update password field
+            document.getElementById('password-field').value = password;
+            
+            // Update strength indicator
+            const strengthBar = document.getElementById('strength-bar');
+            const strengthText = document.getElementById('strength-text');
+            
+            // Apply strength class for styling
+            strengthBar.className = 'strength-bar ' + strength.toLowerCase();
+            strengthText.textContent = strength;
+            
+            // Color-code strength text
+            if (strength === 'Weak') {
+                strengthText.style.color = '#f56565';
+            } else if (strength === 'Medium') {
+                strengthText.style.color = '#ecc94b';
+            } else {
+                strengthText.style.color = '#48bb78';
+            }
+        }
+
+        // Function to update password history display (called from Python)
+        function updateHistory(historyList) {
+            const historyUl = document.getElementById('history-list');
+            
+            if (historyList.length === 0) {
+                historyUl.innerHTML = '<li class="empty-history">No passwords generated yet</li>';
+            } else {
+                // Display passwords in reverse chronological order
+                historyUl.innerHTML = historyList.map(pwd => `<li>${pwd}</li>`).join('');
+            }
+        }
+
+        // Generate button click handler
+        document.getElementById('generate-btn').addEventListener('click', () => {
+            // Get user preferences
+            const length = parseInt(document.getElementById('length-slider').value);
+            const includeUppercase = document.getElementById('uppercase').checked;
+            const includeLowercase = document.getElementById('lowercase').checked;
+            const includeNumbers = document.getElementById('numbers').checked;
+            const includeSpecial = document.getElementById('special').checked;
+            
+            // Validate: at least one character type must be selected
+            if (!includeUppercase && !includeLowercase && !includeNumbers && !includeSpecial) {
+                showError('⚠️ Please select at least one character type!');
+                return;
+            }
+            
+            // Call Python function to generate password
+            if (window.generatePassword) {
+                window.generatePassword(length, includeUppercase, includeLowercase, includeNumbers, includeSpecial);
+            }
+        });
+    </script>
+
+    <!-- ===== PYSCRIPT (PYTHON) ===== -->
+    <py-script>
+import secrets
+import string
+from js import document, window
+from pyodide.ffi import create_proxy
+
+# ===== PASSWORD HISTORY STORAGE =====
+# Stores the last 5 generated passwords in memory
+password_history = []
+
+def generate_secure_password(length, use_upper, use_lower, use_numbers, use_special):
+    """
+    Generate a cryptographically secure random password
+    
+    Args:
+        length: Password length
+        use_upper: Include uppercase letters
+        use_lower: Include lowercase letters
+        use_numbers: Include numbers
+        use_special: Include special characters
+    
+    Returns:
+        Randomly generated password string
+    """
+    # Build character pool based on user preferences
+    characters = ""
+    
+    if use_upper:
+        characters += string.ascii_uppercase
+    if use_lower:
+        characters += string.ascii_lowercase
+    if use_numbers:
+        characters += string.digits
+    if use_special:
+        characters += "!@#$%^&*"
+    
+    # Generate password using secrets module for cryptographic randomness
+    if len(characters) == 0:
+        return ""
+    
+    password = ''.join(secrets.choice(characters) for _ in range(length))
+    return password
+
+def evaluate_strength(password, length, char_types_count):
+    """
+    Evaluate password strength based on length and character diversity
+    
+    Args:
+        password: The password to evaluate
+        length: Password length
+        char_types_count: Number of different character types used
+    
+    Returns:
+        Strength classification: "Weak", "Medium", or "Strong"
+    """
+    strength_score = 0
+    
+    # Length-based scoring
+    if length >= 16:
+        strength_score += 3
+    elif length >= 12:
+        strength_score += 2
+    elif length >= 8:
+        strength_score += 1
+    
+    # Character type diversity scoring
+    if char_types_count >= 4:
+        strength_score += 3
+    elif char_types_count >= 3:
+        strength_score += 2
+    elif char_types_count >= 2:
+        strength_score += 1
+    
+    # Verify actual character diversity in password
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_special = any(c in "!@#$%^&*" for c in password)
+    
+    actual_diversity = sum([has_upper, has_lower, has_digit, has_special])
+    
+    # Bonus points for high diversity and length combination
+    if actual_diversity >= 3 and length >= 12:
+        strength_score += 1
+    
+    # Classify strength based on total score
+    if strength_score >= 6:
+        return "Strong"
+    elif strength_score >= 3:
+        return "Medium"
+    else:
+        return "Weak"
+
+def add_to_history(password):
+    """
+    Add password to history and maintain maximum of 5 entries
+    
+    Args:
+        password: Password to add to history
+    
+    Returns:
+        Updated password history list
+    """
+    global password_history
+    
+    # Add new password at the beginning
+    password_history.insert(0, password)
+    
+    # Keep only the last 5 passwords
+    if len(password_history) > 5:
+        password_history = password_history[:5]
+    
+    return password_history.copy()
+
+def generate_password_handler(length, use_upper, use_lower, use_numbers, use_special):
+    """
+    Main handler function called from JavaScript
+    Orchestrates password generation, strength evaluation, and UI updates
+    
+    Args:
+        length: Password length
+        use_upper: Include uppercase letters
+        use_lower: Include lowercase letters
+        use_numbers: Include numbers
+        use_special: Include special characters
+    """
+    # Count selected character types
+    char_types = sum([use_upper, use_lower, use_numbers, use_special])
+    
+    # Safety check (should be handled by JS, but double-check)
+    if char_types == 0:
+        return
+    
+    # Generate secure password
+    password = generate_secure_password(length, use_upper, use_lower, use_numbers, use_special)
+    
+    # Evaluate password strength
+    strength = evaluate_strength(password, length, char_types)
+    
+    # Add to history
+    history = add_to_history(password)
+    
+    # Update UI through JavaScript functions
+    window.updateUI(password, strength)
+    window.updateHistory(history)
+
+# Create proxy to expose Python function to JavaScript
+generate_proxy = create_proxy(generate_password_handler)
+window.generatePassword = generate_proxy
+
+# Confirmation message in console
+print("🔐 Password Generator Ready! PyScript loaded successfully.")
+    </py-script>
+</body>
+</html>
